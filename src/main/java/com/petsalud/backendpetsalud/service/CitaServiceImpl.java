@@ -28,6 +28,14 @@ public class CitaServiceImpl implements CitaService {
 
     @Override
     public Cita agendarCita(Long mascotaId, Long veterinarioId, LocalDateTime fechaHora, String motivo) {
+
+        // Validamos la fecha también en el servicio, aunque se invoque sin HTTP.
+        if (fechaHora == null || fechaHora.isBefore(LocalDateTime.now())) {
+            throw new IllegalArgumentException(
+                    "La fecha de la cita es obligatoria y no puede estar en el pasado"
+            );
+        }
+
         Mascota mascota = mascotaRepository.findById(mascotaId)
                 .orElseThrow(() -> new IllegalArgumentException("Mascota no encontrada"));
 
@@ -48,10 +56,10 @@ public class CitaServiceImpl implements CitaService {
         Usuario veterinario = usuarioRepository.findById(veterinarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
 
-        // La cuenta asignada a la atención clínica debe tener rol EMPLEADO.
-        if (veterinario.getRol() != Rol.EMPLEADO) {
+        // La cuenta asignada a la atención clínica debe tener rol VETERINARIO.
+        if (veterinario.getRol() != Rol.VETERINARIO) {
             throw new IllegalArgumentException(
-                    "El usuario asignado debe tener rol EMPLEADO"
+                    "El usuario asignado debe tener rol VETERINARIO"
             );
         }
 

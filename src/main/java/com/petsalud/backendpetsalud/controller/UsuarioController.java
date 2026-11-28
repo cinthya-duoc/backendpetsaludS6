@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * Endpoints de usuarios: registro público, consulta y actualización;
- * listar y eliminar solo para GERENTE.
+ * listar y eliminar solo para ADMIN.
  */
 @RestController
 @RequestMapping("/api/usuarios")
@@ -34,7 +34,7 @@ public class UsuarioController {
     /**
      * Devuelve un usuario por su id (404 si no existe). La contraseña nunca viaja en la respuesta.
      */
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esUsuario(#id, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esUsuario(#id, authentication)")
     @GetMapping("/{id}")
     public ResponseEntity<Usuario> obtenerUsuarioPorId(@PathVariable Long id) {
         return usuarioService.obtenerUsuarioPorId(id)
@@ -47,8 +47,8 @@ public class UsuarioController {
      * Actualiza solo nombre, apellido, teléfono y dirección.
      * Usa un DTO para que nadie cambie su rol, email o clave por esta vía (evita la "asignación masiva").
      */
-    // Para editar: solo GERENTE o el mismo usuario (un EMPLEADO no edita perfiles ajenos)
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esUsuario(#id, authentication)")
+    // Para editar: solo ADMIN o el mismo usuario (un VETERINARIO no edita perfiles ajenos)
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esUsuario(#id, authentication)")
     @PutMapping("/{id}")
     public ResponseEntity<Usuario> actualizarUsuario(@PathVariable Long id,
                                                      @Valid @RequestBody ActualizarUsuarioRequest request) {
@@ -64,9 +64,9 @@ public class UsuarioController {
     }
 
     /**
-     * Elimina un usuario. Solo GERENTE: @PreAuthorize revisa el rol antes de ejecutar el método.
+     * Elimina un usuario. Solo ADMIN: @PreAuthorize revisa el rol antes de ejecutar el método.
      */
-    @PreAuthorize("hasAuthority('GERENTE')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarUsuario(@PathVariable Long id) {
         usuarioService.eliminarUsuario(id);
@@ -74,9 +74,9 @@ public class UsuarioController {
     }
 
     /**
-     * Lista todos los usuarios. Solo GERENTE.
+     * Lista todos los usuarios. Solo ADMIN.
      */
-    @PreAuthorize("hasAuthority('GERENTE')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @GetMapping
     public ResponseEntity<List<Usuario>> listarUsuarios() {
         List<Usuario> usuarios = usuarioService.listarUsuarios();

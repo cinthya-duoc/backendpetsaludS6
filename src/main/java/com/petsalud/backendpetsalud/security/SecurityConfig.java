@@ -71,30 +71,30 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                 .requestMatchers("/error").permitAll()
 
-                // 2. SOLO GERENTE
+                // 2. SOLO ADMIN
                 // Borrar cualquier recurso
-                .requestMatchers(HttpMethod.DELETE, "/api/**").hasAuthority("GERENTE")
+                .requestMatchers(HttpMethod.DELETE, "/api/**").hasAuthority("ADMIN")
                 // Listar todos los usuarios (solo la lista, no /{id})
-                .requestMatchers(HttpMethod.GET, "/api/usuarios").hasAuthority("GERENTE")
+                .requestMatchers(HttpMethod.GET, "/api/usuarios").hasAuthority("ADMIN")
                 // Crear y modificar productos (inventario y precios)
-                .requestMatchers(HttpMethod.POST, "/api/productos").hasAuthority("GERENTE")
-                .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasAuthority("GERENTE")
-                .requestMatchers(HttpMethod.GET, "/api/productos/stock-bajo").hasAuthority("GERENTE")
+                .requestMatchers(HttpMethod.POST, "/api/productos").hasAuthority("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasAuthority("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/productos/stock-bajo").hasAuthority("ADMIN")
                 // Reporte de todas las ventas
-                .requestMatchers(HttpMethod.GET, "/api/ventas").hasAuthority("GERENTE")
+                .requestMatchers(HttpMethod.GET, "/api/ventas").hasAuthority("ADMIN")
                 // Enviar notificaciones y asignar recompensas
-                .requestMatchers(HttpMethod.POST, "/api/notificaciones/**").hasAuthority("GERENTE")
-                .requestMatchers(HttpMethod.POST, "/api/recompensas/**").hasAuthority("GERENTE")
+                .requestMatchers(HttpMethod.POST, "/api/notificaciones/**").hasAuthority("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/api/recompensas/**").hasAuthority("ADMIN")
 
-                // 3. EMPLEADO y GERENTE
+                // 3. VETERINARIO y ADMIN
                 // El cliente puede ver el historial de SU mascota: @PreAuthorize revisa que sea el dueño
                 .requestMatchers(HttpMethod.GET, "/api/expedientes/mascota/*").authenticated()
                 // Expedientes médicos (datos clínicos sensibles)
-                .requestMatchers("/api/expedientes/**").hasAnyAuthority("EMPLEADO", "GERENTE")
+                .requestMatchers("/api/expedientes/**").hasAnyAuthority("VETERINARIO", "ADMIN")
                 // Gestión de citas del lado clínico
-                .requestMatchers(HttpMethod.PUT, "/api/citas/*/estado").hasAnyAuthority("EMPLEADO", "GERENTE")
-                .requestMatchers(HttpMethod.GET, "/api/citas/veterinario/**").hasAnyAuthority("EMPLEADO", "GERENTE")
-                .requestMatchers(HttpMethod.GET, "/api/citas/entre-fechas").hasAnyAuthority("EMPLEADO", "GERENTE")
+                .requestMatchers(HttpMethod.PUT, "/api/citas/*/estado").hasAnyAuthority("VETERINARIO", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/citas/veterinario/**").hasAnyAuthority("VETERINARIO", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/citas/entre-fechas").hasAnyAuthority("VETERINARIO", "ADMIN")
 
                 // 4. RED DE SEGURIDAD: todo lo demás requiere estar logueado
                 .anyRequest().authenticated()

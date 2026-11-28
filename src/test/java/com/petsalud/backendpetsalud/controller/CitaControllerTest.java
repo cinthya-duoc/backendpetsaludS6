@@ -11,6 +11,7 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -109,4 +110,51 @@ class CitaControllerTest {
         assertNull(respuesta.getBody());
         verify(citaService).cancelarCita(1L);
     }
+
+    @Test
+    void devuelveLasCitasDeLaMascotaConRespuestaOk() {
+        List<Cita> citas = List.of(
+                Cita.builder().id(10L).estado("Agendada").build()
+        );
+
+        when(citaService.listarCitasPorMascota(2L)).thenReturn(citas);
+
+        var respuesta = controlador.listarCitasPorMascota(2L);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        org.junit.jupiter.api.Assertions.assertSame(citas, respuesta.getBody());
+        verify(citaService).listarCitasPorMascota(2L);
+    }
+
+    @Test
+    void devuelveLasCitasDelEmpleadoConRespuestaOk() {
+        List<Cita> citas = List.of(
+                Cita.builder().id(10L).estado("Agendada").build()
+        );
+
+        when(citaService.listarCitasPorVeterinario(4L)).thenReturn(citas);
+
+        var respuesta = controlador.listarCitasPorVeterinario(4L);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        org.junit.jupiter.api.Assertions.assertSame(citas, respuesta.getBody());
+        verify(citaService).listarCitasPorVeterinario(4L);
+    }
+
+    @Test
+    void devuelveListaVaciaParaUnIntervaloSinCitas() {
+        LocalDateTime inicio = LocalDateTime.of(2026, 12, 1, 8, 0);
+        LocalDateTime fin = LocalDateTime.of(2026, 12, 1, 18, 0);
+
+        when(citaService.listarCitasEntreFechas(inicio, fin))
+                .thenReturn(List.of());
+
+        var respuesta = controlador.listarCitasEntreFechas(inicio, fin);
+
+        // Una consulta sin resultados responde 200 con una lista vacía.
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertEquals(List.of(), respuesta.getBody());
+        verify(citaService).listarCitasEntreFechas(inicio, fin);
+    }
+
 }

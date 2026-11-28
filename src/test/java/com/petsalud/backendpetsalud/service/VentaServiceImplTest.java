@@ -265,4 +265,87 @@ class VentaServiceImplTest {
         verifyNoInteractions(usuarioRepository, productoRepository, ventaRepository);
     }
 
+    @Test
+    void noDescuentaStockSiOtroProductoDeLaVentaEstaAgotado() {
+        Producto disponible = producto(1L, "Alimento", 2, "1200.00");
+        Producto agotado = producto(2L, "Juguete", 0, "2500.00");
+
+        when(usuarioRepository.findById(3L))
+                .thenReturn(Optional.of(usuarioValido()));
+        when(productoRepository.findAllById(List.of(1L, 2L)))
+                .thenReturn(List.of(disponible, agotado));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ventaService.realizarVenta(3L, List.of(1L, 2L))
+        );
+
+        // Una venta rechazada no debe modificar stock ni guardar productos.
+        org.junit.jupiter.api.Assertions.assertAll(
+                () -> assertEquals(2, disponible.getStock()),
+                () -> assertEquals(0, agotado.getStock()),
+                () -> org.mockito.Mockito.verify(
+                        productoRepository,
+                        org.mockito.Mockito.never()
+                ).save(any(Producto.class)),
+                () -> verifyNoInteractions(ventaRepository)
+        );
+    }
+
+    @Test
+    void obtieneUnaVentaExistente() {
+        Venta venta = Venta.builder().id(10L).build();
+
+        when(ventaRepository.findById(10L))
+                .thenReturn(Optional.of(venta));
+
+        Optional<Venta> resultado = ventaService.obtenerVentaPorId(10L);
+
+        assertTrue(resultado.isPresent());
+        org.junit.jupiter.api.Assertions.assertSame(
+                venta, resultado.orElseThrow()
+        );
+        verify(ventaRepository).findById(10L);
+    }
+
+    @Test
+    void devuelveOptionalVacioCuandoLaVentaNoExiste() {
+        when(ventaRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        Optional<Venta> resultado = ventaService.obtenerVentaPorId(99L);
+
+        assertTrue(resultado.isEmpty());
+        verify(ventaRepository).findById(99L);
+    }
+
+    @Test
+    void consultaLasVentasDelUsuarioSolicitado() {
+        Venta venta = Venta.builder()
+                .id(10L)
+                .usuario(usuarioValido())
+                .build();
+
+        List<Venta> ventas = List.of(venta);
+
+        when(ventaRepository.findByUsuarioId(3L))
+                .thenReturn(ventas);
+
+        List<Venta> resultado = ventaService.listarVentasPorUsuario(3L);
+
+        // Comprobamos el resultado y el usuario enviado al repositorio.
+        org.junit.jupiter.api.Assertions.assertSame(ventas, resultado);
+        verify(ventaRepository).findByUsuarioId(3L);
+    }
+
+    @Test
+    void devuelveListaVaciaCuandoNoHayVentasRegistradas() {
+        when(ventaRepository.findAll()).thenReturn(List.of());
+
+        List<Venta> resultado = ventaService.listarTodasLasVentas();
+
+        assertTrue(resultado.isEmpty());
+        verify(ventaRepository).findAll();
+    }
+
 }

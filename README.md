@@ -1,8 +1,12 @@
-# Backend Clínica PetSalud – Semana 5 (Pruebas Unitarias)
+# Backend Clínica PetSalud – Semana 6 (Seguridad y pruebas unitarias)
 
 Backend de la Clínica Veterinaria **PetSalud** desarrollado para la asignatura **Desarrollo Backend II (PBY2202)** de Duoc UC Online.
 
-Sobre la base de la semana 2 (Spring Security + JWT), en esta etapa se integró la seguridad completa del backend:
+El proyecto integra la seguridad de Semana 3 y las pruebas desarrolladas en las semanas 4 y 5. La rama `pruebas-semana6` amplía la validación de citas, expedientes médicos, mascotas y ventas, con pruebas de negocio, validaciones del modelo, autorización por método y seguridad HTTP.
+
+La carpeta local y el repositorio en GitHub se llaman `backendpetsaludS6`. La rama de esta entrega es `pruebas-semana6`.
+
+Controles de seguridad implementados:
 
 - **Autorización a nivel de objeto:** cada cliente solo puede ver y modificar *sus* datos (usuario, mascotas, citas, historial médico, compras, notificaciones y recompensas), aunque cambie los ids de la URL.
 - **JWT reforzado:** el token incluye id único (`jti`), emisor (`iss`) y audiencia (`aud`), y se validan en cada petición.
@@ -10,7 +14,7 @@ Sobre la base de la semana 2 (Spring Security + JWT), en esta etapa se integró 
 - **Errores uniformes en JSON** (400, 401, 403, 404, 409, 429, 500) sin exponer detalles internos.
 - **Secretos fuera del código** en un archivo `.env` que no se sube al repositorio.
 - **Monitoreo de actividad sospechosa** en un log y **bloqueo del login** tras 5 intentos fallidos.
-- **Pruebas automatizadas en Postman:** 43 de 43 aprobadas.
+- **Pruebas automatizadas:** suite JUnit y Mockito, reporte JaCoCo y colección de Postman para comprobaciones de la API.
 
 ---
 
@@ -24,7 +28,11 @@ Sobre la base de la semana 2 (Spring Security + JWT), en esta etapa se integró 
 | Spring Data JPA / Hibernate | 6.5 |
 | Bean Validation (`spring-boot-starter-validation`) | 3.x |
 | jjwt (Java JWT) | 0.12.6 |
-| MySQL | 8 |
+| MySQL | 8 (aplicación) |
+| H2 | Base en memoria, alcance `test` |
+| JUnit Jupiter y Mockito | Incluidos mediante `spring-boot-starter-test` (alcance `test`) |
+| Spring Security Test | Alcance `test` |
+| JaCoCo | 0.8.13 |
 | Lombok | — |
 | Maven (wrapper incluido) | — |
 
@@ -40,82 +48,93 @@ Sobre la base de la semana 2 (Spring Security + JWT), en esta etapa se integró 
 
 ## Instalación y ejecución
 
-### 1. Clonar el repositorio
+### 1. Ubicarse en el proyecto
+
+Si ya tienes el proyecto en este equipo, abre una terminal y ejecuta:
 
 ```bash
-git clone https://github.com/matisuarezm/backendpetsaludS3.git
-cd backendpetsaludS3
+cd /Users/lil/Instituto/backendpetsaludS6
 ```
 
-### 2. Crear la base de datos y el usuario en MySQL
+Para una instalación nueva desde GitHub:
+
+```bash
+git clone --branch pruebas-semana6 https://github.com/cinthya-duoc/backendpetsaludS6.git backendpetsaludS6
+cd backendpetsaludS6
+```
+
+### 2. Preparar MySQL
+
+Inicia MySQL antes de levantar la API. La suite de pruebas usa H2 para cargar el contexto y no requiere MySQL. Este entorno utiliza **`letrasypapeles_db`**: el nombre de la base no necesita coincidir con el del proyecto.
+
+Si esa base ya existe y tienes una cuenta con permisos, conserva ambas. Solo para una instalación nueva, ejecuta en la consola MySQL con una cuenta administradora:
 
 ```sql
-CREATE DATABASE petsalud_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'petsalud_user'@'%' IDENTIFIED BY 'tu_clave';
-GRANT ALL PRIVILEGES ON petsalud_db.* TO 'petsalud_user'@'%';
-FLUSH PRIVILEGES;
+CREATE DATABASE IF NOT EXISTS letrasypapeles_db
+    CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'petsalud_app'@'localhost' IDENTIFIED BY 'REEMPLAZAR_POR_UNA_CLAVE';
+GRANT ALL PRIVILEGES ON letrasypapeles_db.* TO 'petsalud_app'@'localhost';
 ```
 
-Las tablas se crean automáticamente al iniciar la aplicación (`spring.jpa.hibernate.ddl-auto=update`).
+El nombre de usuario es un ejemplo y debe coincidir con `DB_USER`. No repitas `CREATE USER` si la cuenta ya existe. Estos permisos permiten la creación de tablas en el entorno local de desarrollo.
 
-### 3. Crear el archivo `.env` con los secretos
+### 3. Configurar los secretos
 
-Copiar `.env.example` como `.env` (en la raíz del proyecto, junto al `pom.xml`) y completar los valores:
+Si ya tienes un `.env` funcional, consérvalo. Para una instalación nueva, copia `.env.example` como `.env` en la raíz del proyecto y completa:
 
 ```properties
-DB_USER=petsalud_user
-DB_PASSWORD=tu_clave
-JWT_SECRET=clave_en_base64_de_al_menos_32_bytes
+DB_USER=petsalud_app
+DB_PASSWORD=REEMPLAZAR_POR_LA_CLAVE_DE_MYSQL
+JWT_SECRET=REEMPLAZAR_POR_UNA_CLAVE_BASE64_DE_32_BYTES
 ```
 
-Para generar una `JWT_SECRET` segura:
-
-```powershell
-# Windows (PowerShell)
-$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
-```
+En macOS o Linux puedes generar una clave JWT con:
 
 ```bash
-# Mac / Linux
 openssl rand -base64 32
 ```
 
-> **Importante:** `.env` está en `.gitignore` y **nunca** debe subirse a GitHub. `application.properties` solo contiene referencias a las variables (`${DB_USER}`, `${DB_PASSWORD}`, `${JWT_SECRET}`).
+Copia el resultado en `JWT_SECRET`. Spring importa el archivo mediante `spring.config.import`; no hace falta ejecutar `source .env` en la terminal. El archivo `.env` contiene secretos y queda excluido de Git.
 
-### 4. Ejecutar
+### 4. Preparar las tablas e iniciar la aplicación
 
-Antes de iniciar esta versión, aplica las migraciones de [revocación de JWT](src/main/resources/db/jwt-revocations.sql) y [bloqueo de login](src/main/resources/db/login-attempts.sql). En la consola MySQL, selecciona la base que usa la API con una cuenta que pueda crear tablas y ejecuta:
+Para una instalación nueva, selecciona la base y ejecuta los scripts de seguridad **en la consola MySQL**, antes de iniciar la API:
 
 ```sql
-SOURCE /ruta/al/proyecto/src/main/resources/db/jwt-revocations.sql;
-SOURCE /ruta/al/proyecto/src/main/resources/db/login-attempts.sql;
+USE letrasypapeles_db;
+SOURCE /Users/lil/Instituto/backendpetsaludS6/src/main/resources/db/jwt-revocations.sql;
+SOURCE /Users/lil/Instituto/backendpetsaludS6/src/main/resources/db/login-attempts.sql;
 ```
 
-La cuenta de la aplicación necesita permisos de lectura, inserción, actualización y borrado sobre `jwt_revocations` y `auth_login_attempts`. Todas las instancias deben apuntar a la misma base para compartir estos controles.
+Ajusta las rutas si clonaste el proyecto en otro lugar. Los scripts usan `CREATE TABLE IF NOT EXISTS`. La cuenta de la API necesita leer, insertar, actualizar y borrar en `jwt_revocations` y `auth_login_attempts`. Todas las instancias deben usar la misma base para compartir revocaciones y bloqueos.
+
+En la **terminal de macOS**, desde la raíz del proyecto, inicia la aplicación así:
 
 ```bash
-# Windows
-.\mvnw clean spring-boot:run
-
-# Mac / Linux
-chmod +x mvnw
-./mvnw clean spring-boot:run
+cd /Users/lil/Instituto/backendpetsaludS6
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+export SPRING_DATASOURCE_URL='jdbc:mysql://localhost:3306/letrasypapeles_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC'
+mvn spring-boot:run
 ```
 
-La API queda disponible en `http://localhost:8080` y el log de la aplicación se guarda en `logs/petsalud.log`.
+`application.properties` conserva `petsalud_db` como valor predeterminado. El `export SPRING_DATASOURCE_URL` lo reemplaza por `letrasypapeles_db` en esta terminal. **Repite los dos comandos `export` al abrir una terminal nueva** antes de iniciar la API o ejecutar la suite completa. No uses `SPRING_JPA_HIBERNATE_DDL_AUTO=none` para la primera creación de tablas: al iniciar normalmente, Hibernate utiliza `update`.
+
+Espera el mensaje `Started BackendpetsaludApplication`. La API estará disponible en `http://localhost:8080` y el log en `logs/petsalud.log`. Mantén esa terminal abierta mientras utilizas Postman y detén la aplicación con `Ctrl+C` cuando termines.
+
+También puedes usar `./mvnw spring-boot:run` en macOS/Linux (antes, `chmod +x mvnw`) o `mvnw.cmd spring-boot:run` en Windows, configurando Java y la URL de la base en ese entorno.
 
 ### 5. Crear los usuarios de prueba
 
 El registro público siempre asigna el rol `CLIENTE`. Para tener un gerente y un empleado:
 
-1. Registrar ambos usuarios con `POST /api/usuarios/registro` (ver ejemplo más abajo):
+1. Registrar ambos usuarios con `POST /api/usuarios/registro`:
    - `gerente@petsalud.cl` / `Gerente123`
    - `empleado@petsalud.cl` / `Empleado123`
 2. Cambiar sus roles directamente en la base de datos:
 
 ```sql
-UPDATE petsalud_db.usuarios SET rol = 'GERENTE'  WHERE email = 'gerente@petsalud.cl';
-UPDATE petsalud_db.usuarios SET rol = 'EMPLEADO' WHERE email = 'empleado@petsalud.cl';
+UPDATE letrasypapeles_db.usuarios SET rol = 'ADMIN'  WHERE email = 'gerente@petsalud.cl';
+UPDATE letrasypapeles_db.usuarios SET rol = 'VETERINARIO' WHERE email = 'empleado@petsalud.cl';
 ```
 
 ---
@@ -129,7 +148,7 @@ UPDATE petsalud_db.usuarios SET rol = 'EMPLEADO' WHERE email = 'empleado@petsalu
 5. **Autorización por propiedad:** `@PreAuthorize` junto con el componente `Propiedad` verifica en la base de datos que el recurso pedido pertenezca al usuario logueado.
 
 ```java
-@PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeMascota(#id, authentication)")
+@PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeMascota(#id, authentication)")
 @GetMapping("/{id}")
 public ResponseEntity<Mascota> obtenerMascotaPorId(@PathVariable Long id) { ... }
 ```
@@ -168,8 +187,8 @@ Todos los errores usan el mismo formato JSON:
 |---|---|
 | *Visitante* (sin login) | Solo puede registrarse e iniciar sesión |
 | `CLIENTE` | Dueño de mascotas. Accede únicamente a sus propios datos y al catálogo de productos |
-| `EMPLEADO` | Personal clínico. Consulta clientes y mascotas, gestiona expedientes médicos y el estado de las citas |
-| `GERENTE` | Administración. Acceso total: usuarios, productos e inventario, ventas, notificaciones, recompensas y eliminaciones |
+| `VETERINARIO` | Personal clínico. Consulta clientes y mascotas, gestiona expedientes médicos y el estado de las citas |
+| `ADMIN` | Administración. Acceso total: usuarios, productos e inventario, ventas, notificaciones, recompensas y eliminaciones |
 
 ---
 
@@ -192,7 +211,7 @@ Todos los errores usan el mismo formato JSON:
 
 ### Usuarios y mascotas
 
-| Método | Ruta | CLIENTE | EMPLEADO | GERENTE |
+| Método | Ruta | CLIENTE | VETERINARIO | ADMIN |
 |---|---|---|---|---|
 | GET | `/api/usuarios` | — | — | ✅ |
 | GET | `/api/usuarios/{id}` | Propio | ✅ | ✅ |
@@ -207,7 +226,7 @@ Todos los errores usan el mismo formato JSON:
 
 ### Citas y expedientes médicos
 
-| Método | Ruta | CLIENTE | EMPLEADO | GERENTE |
+| Método | Ruta | CLIENTE | VETERINARIO | ADMIN |
 |---|---|---|---|---|
 | POST | `/api/citas?mascotaId=&veterinarioId=&fechaHora=&motivo=` | Propio | ✅ | ✅ |
 | GET | `/api/citas/{id}` | Propio | ✅ | ✅ |
@@ -223,7 +242,7 @@ Todos los errores usan el mismo formato JSON:
 
 ### Productos y ventas
 
-| Método | Ruta | CLIENTE | EMPLEADO | GERENTE |
+| Método | Ruta | CLIENTE | VETERINARIO | ADMIN |
 |---|---|---|---|---|
 | GET | `/api/productos`, `/api/productos/{id}`, `/api/productos/categoria?categoria=` | ✅ | ✅ | ✅ |
 | POST / PUT | `/api/productos`, `/api/productos/{id}` | — | — | ✅ |
@@ -236,7 +255,7 @@ Todos los errores usan el mismo formato JSON:
 
 ### Notificaciones y recompensas
 
-| Método | Ruta | CLIENTE | EMPLEADO | GERENTE |
+| Método | Ruta | CLIENTE | VETERINARIO | ADMIN |
 |---|---|---|---|---|
 | POST | `/api/notificaciones/usuario/{usuarioId}` | — | — | ✅ |
 | GET | `/api/notificaciones/{id}` | Propio | — | ✅ |
@@ -299,14 +318,146 @@ Cuidados del registro:
 
 ---
 
+## Pruebas automatizadas y cobertura — Semana 6
+
+Las clases están en `src/test/java/com/petsalud/backendpetsalud/`, organizadas por capa. `spring-boot-starter-test` incorpora JUnit Jupiter y Mockito con alcance `test`; `spring-security-test` aporta identidades de prueba y soporte de seguridad. No es necesario declarar versiones independientes de JUnit y Mockito.
+
+### Qué se verifica
+
+| Área | Escenarios principales |
+|---|---|
+| Citas | Fecha obligatoria y no pasada, estado inicial `Agendada`, mascota y propietario existentes, propietario con ID, profesional `VETERINARIO`, conflictos de horario, estados permitidos, consultas y eliminación |
+| Expedientes | Asociación con mascota y empleado, fecha, campos clínicos obligatorios, límite de 1000 caracteres, texto permitido, consultas y eliminación |
+| Mascotas | Registro con propietario existente, actualización conservando propietario, citas y expedientes, consultas y eliminación |
+| Ventas | Total con `BigDecimal`, distintas escalas, productos y usuario asociados, ficha completa, listas nulas o vacías, stock agotado y validación de todo el stock antes de descontar |
+| Autorización | Accesos propios y ajenos, permisos de `CLIENTE`, `VETERINARIO` y `ADMIN`, restricciones de creación, consulta y eliminación |
+| Seguridad HTTP | Respuestas `401`, `403`, `400` y `200`; filtro JWT, token revocado, identidad del empleado y listado general de ventas reservado a ADMIN |
+| JWT real | Firma correcta e incorrecta, expiración, emisor, audiencia y cambio de credenciales, usando claves exclusivas de prueba |
+
+Los nombres `veterinarioId` y `veterinario` se conservan en el modelo y la API. El profesional asignado debe tener rol `VETERINARIO`; `ADMIN` representa al perfil administrativo. El permiso de quien solicita una operación es distinto del rol de la persona asignada al registro.
+
+### Ejecutar las pruebas
+
+Para comprobar una clase aislada, por ejemplo:
+
+```bash
+mvn -Dtest=ExpedienteMedicoServiceImplTest test
+mvn -Dtest=MascotaServiceImplTest test
+mvn -Dtest=VentaServiceImplTest test
+mvn -Dtest=JwtUtilTest test
+mvn -Dtest=ExpedienteMedicoHttpTest test
+```
+
+`ExpedienteMedicoHttpTest` cubre solicitudes HTTP de expedientes y del listado general de ventas. MockMvc usa la cadena de seguridad y el filtro reales, con servicios y dependencias simulados; `JwtUtilTest` prueba por separado la validación criptográfica real.
+
+Para la **ejecución completa, los reportes y la comprobación del umbral**, ejecuta desde la raíz:
+
+```bash
+export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
+env -u SPRING_DATASOURCE_URL -u SPRING_JPA_HIBERNATE_DDL_AUTO mvn clean verify
+```
+
+`BackendpetsaludApplicationTests` activa el perfil `test`, definido en `src/test/resources/application-test.properties`. Usa `jdbc:h2:mem:petsalud_test`, usuario `sa`, una clave JWT artificial de prueba y `ddl-auto=create-drop`. No requiere MySQL ni sus credenciales para cargar el contexto. Las variables se retiran solo para este comando para que no sobrescriban la configuración H2; el entorno habitual de la terminal se conserva. No hace falta iniciar la API.
+
+Para verificar únicamente el contexto:
+
+```bash
+env -u SPRING_DATASOURCE_URL -u SPRING_JPA_HIBERNATE_DDL_AUTO mvn -Dtest=BackendpetsaludApplicationTests test
+```
+
+H2 se utiliza únicamente en pruebas. La API normal sigue utilizando MySQL y `letrasypapeles_db` con los comandos de instalación. El modo de compatibilidad MySQL de H2 no demuestra que funcionen los scripts y consultas específicos de MySQL, ni sustituye pruebas de integración sobre ese motor.
+
+### Resultados verificados
+
+La ejecución completa del **28 de noviembre de 2026**, tras aplicar el feedback de Semana 5, registró **189 pruebas, 0 fallos, 0 errores y 0 omitidas**. Los casos parametrizados cuentan como ejecuciones independientes. Incluye las pruebas conservadas de las semanas anteriores y las incorporaciones de Semana 6.
+
+| Clase | Ejecuciones |
+|---|---:|
+| `BackendpetsaludApplicationTests` | 1 |
+| `CitaControllerTest` | 8 |
+| `CitaPermisosTest` | 3 |
+| `ExpedienteMedicoHttpTest` | 11 |
+| `ExpedienteMedicoPermisosTest` | 13 |
+| `MascotaPermisosTest` | 11 |
+| `UsuarioControllerTest` | 3 |
+| `UsuarioRegistroTest` | 4 |
+| `VentaPermisosTest` | 9 |
+| `ExpedienteMedicoValidacionTest` | 19 |
+| `UsuarioMascotaTest` | 9 |
+| `UsuarioValidacionTest` | 10 |
+| `JwtUtilTest` | 6 |
+| `PropiedadMascotaTest` | 5 |
+| `PropiedadTest` | 3 |
+| `CitaServiceImplTest` | 23 |
+| `ExpedienteMedicoServiceImplTest` | 11 |
+| `MascotaServiceImplTest` | 9 |
+| `UsuarioServiceImplTest` | 8 |
+| `VentaServiceImplTest` | 23 |
+
+### Reportes y cobertura
+
+JaCoCo 0.8.13 conecta su agente con `prepare-agent` y genera reportes mediante `report` en la fase `verify`. Ejecutar únicamente `mvn test` no actualiza el HTML configurado para esa fase.
+
+Después de la ejecución completa, abre en macOS:
+
+```bash
+open target/site/jacoco-semana6/index.html
+```
+
+| Reporte | Ubicación |
+|---|---|
+| Semana 6, citas, expedientes, mascotas y ventas | `target/site/jacoco-semana6/index.html` |
+| Resultados XML y texto de Maven Surefire | `target/surefire-reports/` |
+| Semana 5, citas y usuarios | `target/site/jacoco-citas-usuarios/index.html` |
+| Semana 4, usuarios y ventas | `target/site/jacoco-usuarios-ventas/index.html` |
+
+El resultado final de Semana 6 es **100 % de líneas (158/158) y 100 % de ramas (46/46)**. El alcance comprende exactamente:
+
+- `CitaController` y `CitaServiceImpl`.
+- `ExpedienteMedicoController` y `ExpedienteMedicoServiceImpl`.
+- `MascotaController` y `MascotaServiceImpl`.
+- `VentaController` y `VentaServiceImpl`.
+
+**No es el 100 % de todo el backend.** JWT, propiedad, entidades y configuración de seguridad tienen pruebas, pero no forman parte del porcentaje de este reporte. Las columnas de instrucciones, ramas y líneas representan métricas diferentes. La ejecución `verificar-cobertura-semana6` de JaCoCo exige en `verify` una proporción de líneas cubiertas mínima de `0.80`, mediante `check`. La regla `BUNDLE` evalúa el conjunto de estas ocho clases, no cada clase individual. Si la cobertura conjunta baja del 80 %, `mvn verify` falla. `mvn test` no ejecuta esta comprobación.
+
+Como antecedente, la entrega de Semana 5 registró 82 pruebas y 83,2 % de líneas en su propio alcance de cuatro clases de citas y usuarios. No debe compararse directamente con el porcentaje de Semana 6, que selecciona otras ocho clases. Los reportes anteriores se regeneran con el código actual y pueden diferir de sus resultados históricos.
+
+Las evidencias finales posteriores al feedback son `S6_54_feedback_suite_completa_h2.png`, `S6_55_feedback_jacoco_umbral_80.png` y `S6_56_feedback_cobertura_final.png` en el material del informe. Conserva las capturas fuera del repositorio si no forman parte del código entregado. Revisa estas métricas después de cada modificación funcional.
+
+### Mejoras derivadas de las pruebas
+
+1. **Profesional del expediente:** se detectó que una cuenta CLIENTE podía quedar asociada como profesional. El servicio ahora exige `VETERINARIO` y rechaza también ADMIN y rol nulo. Esto es independiente de que ADMIN tenga permiso para solicitar la creación.
+2. **Stock parcial:** se detectó que un producto disponible podía descontarse antes de descubrir otro agotado. Ahora se valida el stock de todos los productos antes de comenzar los descuentos.
+
+### Feedback de Semana 5 incorporado
+
+- **Roles del enunciado:** el código y las pruebas usan `CLIENTE`, `VETERINARIO` y `ADMIN`. Se adaptó la base local desde los nombres anteriores EMPLEADO y GERENTE y se verificó el enum de MySQL. Una copia antigua de la base debe migrar esos valores antes de iniciar esta versión; Hibernate no convierte automáticamente las cuentas existentes.
+- **Fechas en el servicio:** `agendarCita` rechaza fechas nulas o pasadas antes de consultar repositorios. Dos ejecuciones nuevas comprueban el mensaje y la ausencia de consultas.
+- **Contexto independiente de MySQL:** perfil `test`, dependencia H2 con alcance `test` y esquema temporal creado y eliminado durante las pruebas.
+- **Cobertura exigida automáticamente:** JaCoCo `check` exige el mínimo del 80 % de líneas en las ocho clases declaradas.
+
+### Alcance y límites de las evidencias
+
+- Las pruebas de servicio usan repositorios simulados: comprueban reglas, asociaciones y llamadas, sin demostrar persistencia real ni cascadas JPA en MySQL.
+- Las pruebas del modelo utilizan un Validator real. Las HTTP comprueban además el rechazo de un expediente sin diagnóstico y la aceptación de un cuerpo completo. No todas las llamadas directas al controlador activan `@Valid` o la cadena de seguridad.
+- Las pruebas de permisos activan `@PreAuthorize` con identidades simuladas. La lógica real de propiedad se prueba por separado. Las pruebas HTTP del filtro simulan el validador JWT y el almacenamiento de revocaciones; no demuestran persistencia de revocaciones tras reinicios.
+- El chequeo previo de stock evita el descuento por otro producto agotado, pero no garantiza rollback si falla un guardado ni resuelve ventas concurrentes. Faltan pruebas de integración y mecanismos transaccionales y de concurrencia adecuados.
+- La disponibilidad de citas compara fecha y hora exactas; no modela intervalos de duración ni evita por sí sola reservas simultáneas entre instancias.
+- `cancelarCita` elimina el registro mediante `deleteById`. Cambiar el estado a `Cancelada` conserva la cita: son operaciones diferentes.
+- Un porcentaje de cobertura alto no demuestra ausencia de defectos ni cobertura de todos los escenarios posibles.
+
+---
+
 ## Pruebas con Postman
+
+La colección corresponde a la etapa de Semana 3. Después del cambio de roles, revisa sus datos y aserciones para usar `VETERINARIO` y `ADMIN`, y vuelve a ejecutarla antes de afirmar un resultado actual. Los nombres de variables como `emailGerente` y `emailEmpleado` son identificadores históricos de la colección.
 
 La colección `postman/PetSalud_S3_Pruebas_Propiedad.postman_collection.json` tiene 41 peticiones ordenadas en 6 carpetas:
 
 | Carpeta | Qué prueba |
 |---|---|
 | 0. Preparación | Login del gerente y del empleado; registro y login de dos clientes de prueba (A y B) y sus mascotas |
-| 1. Usuarios | A ve y edita solo su usuario; intento de subirse a GERENTE (el rol se mantiene CLIENTE) |
+| 1. Usuarios | A ve y edita solo su usuario; intento de subirse a ADMIN (el rol se mantiene CLIENTE) |
 | 2. Mascotas | A no ve ni edita la mascota de B; mascota inexistente: `403` para el cliente y `404` para el empleado |
 | 3. Citas | A agenda citas solo para sus mascotas |
 | 4. Historial médico | A ve el historial de su mascota; B no puede; un cliente no crea expedientes |
@@ -318,7 +469,7 @@ La colección `postman/PetSalud_S3_Pruebas_Propiedad.postman_collection.json` ti
 2. Revisar las variables de la colección `emailGerente`/`claveGerente` y `emailEmpleado`/`claveEmpleado` (deben ser usuarios existentes, ver paso 5 de la instalación).
 3. Clic derecho en la colección → **Run collection** → **Run**.
 
-Los tokens e ids se guardan automáticamente en variables. Resultado esperado: **43 pruebas aprobadas, 0 fallidas**.
+Los tokens e ids se guardan automáticamente en variables. El resultado esperado documentado en la etapa original fue **43 pruebas aprobadas, 0 fallidas**; no corresponde a una nueva ejecución de Semana 6.
 
 ---
 
@@ -336,6 +487,12 @@ src/main/java/com/petsalud/backendpetsalud/
 │   └── monitor/         # ActividadSospechosaService (log de seguridad y bloqueo)
 ├── service/             # Lógica de negocio
 └── validation/          # Patrones (expresiones regulares reutilizables)
+src/test/java/com/petsalud/backendpetsalud/
+├── controller/          # Respuestas, permisos y pruebas HTTP de seguridad
+├── entity/              # Validaciones de usuarios, mascotas y expedientes
+├── jwt/                 # Firma, claims y credenciales con JwtUtil real
+├── security/            # Comportamiento real de Propiedad con repositorios simulados
+└── service/             # Reglas de citas, expedientes, mascotas, usuarios y ventas
 postman/                 # Colección de pruebas de Postman
 .env.example             # Plantilla de variables secretas (el .env real no se sube)
 ```

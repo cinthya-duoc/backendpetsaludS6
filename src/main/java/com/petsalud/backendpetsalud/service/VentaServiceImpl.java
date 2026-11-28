@@ -54,18 +54,26 @@ public class VentaServiceImpl implements VentaService {
             throw new IllegalArgumentException("Algunos productos no fueron encontrados");
         }
 
-        BigDecimal total = BigDecimal.ZERO;
-        for (Producto producto : productos) {
-            if (producto.getStock() <= 0) {
-                throw new IllegalArgumentException("El producto " + producto.getNombre() + " no tiene stock disponible");
-            }
+        // Primero validamos todos los productos.
+        // Si alguno está agotado, rechazamos sin modificar el inventario.
+                for (Producto producto : productos) {
+                    if (producto.getStock() <= 0) {
+                        throw new IllegalArgumentException(
+                                "El producto " + producto.getNombre()
+                                        + " no tiene stock disponible"
+                        );
+                    }
+                }
 
-            // Restar stock
-            producto.setStock(producto.getStock() - 1);
-            productoRepository.save(producto);
+        // Solo después de validar toda la compra descontamos el stock.
+                BigDecimal total = BigDecimal.ZERO;
 
-            total = total.add(producto.getPrecio());
-        }
+                for (Producto producto : productos) {
+                    producto.setStock(producto.getStock() - 1);
+                    productoRepository.save(producto);
+
+                    total = total.add(producto.getPrecio());
+                }
 
         Venta venta = Venta.builder()
                 .usuario(usuario)

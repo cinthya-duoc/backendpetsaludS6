@@ -16,7 +16,7 @@ public class ExpedienteMedicoController {
     @Autowired
     private ExpedienteMedicoService expedienteMedicoService;
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN')")
     @PostMapping
     public ResponseEntity<ExpedienteMedico> agregarRegistro(
             @RequestParam Long mascotaId,
@@ -26,7 +26,7 @@ public class ExpedienteMedicoController {
         return ResponseEntity.ok(nuevoRegistro);
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<ExpedienteMedico> obtenerRegistroPorId(@PathVariable Long id) {
         return expedienteMedicoService.obtenerRegistroPorId(id)
@@ -35,14 +35,14 @@ public class ExpedienteMedicoController {
     }
 
     // Un cliente puede ver el historial médico de SU mascota (derecho de acceso a sus datos)
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeMascota(#mascotaId, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeMascota(#mascotaId, authentication)")
     @GetMapping("/mascota/{mascotaId}")                 // listarRegistrosPorMascota    
     public ResponseEntity<List<ExpedienteMedico>> listarRegistrosPorMascota(@PathVariable Long mascotaId) {
         List<ExpedienteMedico> registros = expedienteMedicoService.listarRegistrosPorMascota(mascotaId);
         return ResponseEntity.ok(registros);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarRegistro(@PathVariable Long id) {
         expedienteMedicoService.eliminarRegistro(id);

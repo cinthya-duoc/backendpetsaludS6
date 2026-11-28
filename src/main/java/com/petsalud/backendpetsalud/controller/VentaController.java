@@ -18,7 +18,7 @@ public class VentaController {
     @Autowired
     private VentaService ventaService;
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esUsuario(#usuarioId, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esUsuario(#usuarioId, authentication)")
     @PostMapping
     public ResponseEntity<Venta> realizarVenta(
             @RequestParam @Positive Long usuarioId,
@@ -27,7 +27,7 @@ public class VentaController {
         return ResponseEntity.ok(nuevaVenta);
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeVenta(#id, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeVenta(#id, authentication)")
     @GetMapping("/{id}")                                // obtenerVentaPorId
     public ResponseEntity<Venta> obtenerVentaPorId(@PathVariable Long id) {
         return ventaService.obtenerVentaPorId(id)
@@ -35,7 +35,7 @@ public class VentaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esUsuario(#usuarioId, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esUsuario(#usuarioId, authentication)")
     @GetMapping("/usuario/{usuarioId}")                 // listarVentasPorUsuario
     public ResponseEntity<List<Venta>> listarVentasPorUsuario(@PathVariable Long usuarioId) {
         List<Venta> ventas = ventaService.listarVentasPorUsuario(usuarioId);

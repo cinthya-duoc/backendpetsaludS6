@@ -47,7 +47,7 @@ class UsuarioServiceImplTest {
                 .email("cliente@example.test")
                 .direccion("Avenida de prueba 123")
                 .password("Prueba123")
-                .rol(Rol.GERENTE)
+                .rol(Rol.ADMIN)
                 .build();
 
         when(usuarioRepository.findByEmail("cliente@example.test"))
@@ -103,7 +103,7 @@ class UsuarioServiceImplTest {
                 .direccion("Avenida Nueva 456")
                 .email("otro@example.test")
                 .password("otra-clave")
-                .rol(Rol.GERENTE)
+                .rol(Rol.ADMIN)
                 .build();
 
         when(usuarioRepository.findById(3L)).thenReturn(Optional.of(existente));

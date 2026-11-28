@@ -40,3 +40,5 @@ logs/
 
 ### Herramientas del IDE ###
 .github/modernize/
+
+.DS_Store

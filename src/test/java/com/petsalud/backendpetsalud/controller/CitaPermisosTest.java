@@ -54,7 +54,7 @@ class CitaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoPuedeCambiarElEstadoDeUnaCita() {
         // Preparar la cita que devuelve el servicio simulado.
         Cita cita = Cita.builder()
@@ -74,7 +74,7 @@ class CitaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeCambiarElEstadoDeUnaCita() {
         Cita cita = Cita.builder()
                 .id(1L)
