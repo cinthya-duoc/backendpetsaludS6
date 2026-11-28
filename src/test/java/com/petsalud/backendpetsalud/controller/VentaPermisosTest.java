@@ -12,6 +12,12 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import com.petsalud.backendpetsalud.entity.Venta;
+import org.springframework.http.HttpStatus;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.List;
 
@@ -81,4 +87,100 @@ class VentaPermisosTest {
 
         verify(ventaService).realizarVenta(4L, List.of(1L));
     }
+
+    @Test
+    @WithMockUser(authorities = "CLIENTE")
+    void clientePuedeConsultarUnaVentaPropia() {
+        var autenticacion =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        Venta venta = Venta.builder().id(10L).build();
+
+        when(propiedad.esDuenoDeVenta(10L, autenticacion))
+                .thenReturn(true);
+        when(ventaService.obtenerVentaPorId(10L))
+                .thenReturn(Optional.of(venta));
+
+        var respuesta = controlador.obtenerVentaPorId(10L);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertSame(venta, respuesta.getBody());
+
+        verify(propiedad).esDuenoDeVenta(10L, autenticacion);
+        verify(ventaService).obtenerVentaPorId(10L);
+    }
+
+    @Test
+    @WithMockUser(authorities = "CLIENTE")
+    void clienteNoPuedeConsultarUnaVentaAjena() {
+        var autenticacion =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        when(propiedad.esDuenoDeVenta(10L, autenticacion))
+                .thenReturn(false);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> controlador.obtenerVentaPorId(10L)
+        );
+
+        // La venta ajena no debe consultarse después del rechazo.
+        verifyNoInteractions(ventaService);
+        verify(propiedad).esDuenoDeVenta(10L, autenticacion);
+    }
+
+    @Test
+    @WithMockUser(authorities = "EMPLEADO")
+    void empleadoRecibeNotFoundCuandoLaVentaNoExiste() {
+        when(ventaService.obtenerVentaPorId(99L))
+                .thenReturn(Optional.empty());
+
+        var respuesta = controlador.obtenerVentaPorId(99L);
+
+        assertEquals(HttpStatus.NOT_FOUND, respuesta.getStatusCode());
+        org.junit.jupiter.api.Assertions.assertNull(respuesta.getBody());
+
+        verify(ventaService).obtenerVentaPorId(99L);
+    }
+
+    @Test
+    @WithMockUser(authorities = "CLIENTE")
+    void clientePuedeListarSusVentas() {
+        var autenticacion =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        List<Venta> ventas = List.of(
+                Venta.builder().id(10L).build()
+        );
+
+        when(propiedad.esUsuario(3L, autenticacion)).thenReturn(true);
+        when(ventaService.listarVentasPorUsuario(3L)).thenReturn(ventas);
+
+        var respuesta = controlador.listarVentasPorUsuario(3L);
+
+        assertEquals(HttpStatus.OK, respuesta.getStatusCode());
+        assertSame(ventas, respuesta.getBody());
+
+        verify(propiedad).esUsuario(3L, autenticacion);
+        verify(ventaService).listarVentasPorUsuario(3L);
+    }
+
+    @Test
+    @WithMockUser(authorities = "CLIENTE")
+    void clienteNoPuedeListarLasVentasDeOtraPersona() {
+        var autenticacion =
+                SecurityContextHolder.getContext().getAuthentication();
+
+        when(propiedad.esUsuario(5L, autenticacion)).thenReturn(false);
+
+        assertThrows(
+                AccessDeniedException.class,
+                () -> controlador.listarVentasPorUsuario(5L)
+        );
+
+        // La autorización debe impedir la consulta de compras ajenas.
+        verifyNoInteractions(ventaService);
+        verify(propiedad).esUsuario(5L, autenticacion);
+    }
+
 }

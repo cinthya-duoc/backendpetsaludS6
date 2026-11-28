@@ -425,4 +425,104 @@ class CitaServiceImplTest {
     private LocalDateTime fechaDePrueba() {
         return LocalDateTime.of(2027, 1, 20, 10, 0);
     }
+
+    @Test
+    void obtieneUnaCitaExistente() {
+        Cita cita = Cita.builder().id(10L).build();
+
+        when(citaRepository.findById(10L))
+                .thenReturn(Optional.of(cita));
+
+        Optional<Cita> resultado = citaService.obtenerCitaPorId(10L);
+
+        assertSame(cita, resultado.orElseThrow());
+        verify(citaRepository).findById(10L);
+    }
+
+    @Test
+    void devuelveOptionalVacioCuandoLaCitaNoExiste() {
+        when(citaRepository.findById(99L))
+                .thenReturn(Optional.empty());
+
+        Optional<Cita> resultado = citaService.obtenerCitaPorId(99L);
+
+        org.junit.jupiter.api.Assertions.assertTrue(resultado.isEmpty());
+        verify(citaRepository).findById(99L);
+    }
+
+    @Test
+    void consultaLasCitasDeLaMascotaSolicitada() {
+        List<Cita> citas = List.of(Cita.builder().id(10L).build());
+
+        when(citaRepository.findByMascotaId(2L)).thenReturn(citas);
+
+        assertSame(citas, citaService.listarCitasPorMascota(2L));
+        verify(citaRepository).findByMascotaId(2L);
+    }
+
+    @Test
+    void consultaLasCitasDelEmpleadoSolicitado() {
+        List<Cita> citas = List.of(Cita.builder().id(10L).build());
+
+        when(citaRepository.findByVeterinarioId(4L)).thenReturn(citas);
+
+        assertSame(citas, citaService.listarCitasPorVeterinario(4L));
+        verify(citaRepository).findByVeterinarioId(4L);
+    }
+
+    @Test
+    void consultaLasCitasDelIntervaloSolicitado() {
+        LocalDateTime inicio = LocalDateTime.of(2026, 12, 1, 8, 0);
+        LocalDateTime fin = LocalDateTime.of(2026, 12, 1, 18, 0);
+
+        when(citaRepository.findByFechaHoraBetween(inicio, fin))
+                .thenReturn(List.of());
+
+        var resultado = citaService.listarCitasEntreFechas(inicio, fin);
+
+        org.junit.jupiter.api.Assertions.assertTrue(resultado.isEmpty());
+
+        // Comprobamos que ambos límites lleguen correctamente al repositorio.
+        verify(citaRepository).findByFechaHoraBetween(inicio, fin);
+    }
+
+    @Test
+    void rechazaCitaCuandoElPropietarioNoTieneIdentificador() {
+        // Existe el objeto propietario, pero no identifica una cuenta registrada.
+        Usuario propietario = new Usuario();
+
+        Mascota mascota = new Mascota();
+        mascota.setId(2L);
+        mascota.setPropietario(propietario);
+
+        when(mascotaRepository.findById(2L))
+                .thenReturn(Optional.of(mascota));
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> citaService.agendarCita(
+                        2L,
+                        4L,
+                        LocalDateTime.of(2027, 1, 20, 10, 0),
+                        "Control general"
+                )
+        );
+
+        assertEquals(
+                "La mascota debe tener un propietario registrado",
+                error.getMessage()
+        );
+
+        verifyNoInteractions(usuarioRepository, citaRepository);
+    }
+
+    @Test
+    void delegaLaEliminacionDeLaCitaAlRepositorio() {
+        citaService.cancelarCita(10L);
+
+        // El método actual elimina el registro; no cambia su estado a Cancelada.
+        verify(citaRepository).deleteById(10L);
+        verifyNoInteractions(mascotaRepository, usuarioRepository);
+    }
+
 }

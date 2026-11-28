@@ -8,6 +8,7 @@ import com.petsalud.backendpetsalud.repository.MascotaRepository;
 import com.petsalud.backendpetsalud.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import com.petsalud.backendpetsalud.entity.Rol;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -32,6 +33,14 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
 
         Usuario veterinario = usuarioRepository.findById(veterinarioId)
                 .orElseThrow(() -> new IllegalArgumentException("Veterinario no encontrado"));
+
+        // Solo el personal clínico puede quedar asignado al registro médico.
+        // También rechaza cuentas sin rol.
+        if (veterinario.getRol() != Rol.EMPLEADO) {
+            throw new IllegalArgumentException(
+                    "El usuario asignado debe tener rol EMPLEADO"
+            );
+        }
 
         registro.setMascota(mascota);
         registro.setVeterinario(veterinario);

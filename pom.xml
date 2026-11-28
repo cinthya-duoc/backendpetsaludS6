@@ -154,6 +154,28 @@
                             </includes>
                         </configuration>
                     </execution>
+                    <!-- Reporte de Semana 6: lógica de negocio y endpoints de las cuatro áreas -->
+                    <execution>
+                        <id>informe-semana6</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                        <configuration>
+                            <title>PetSalud Semana 6 - Citas, expedientes, mascotas y ventas</title>
+                            <outputDirectory>${project.reporting.outputDirectory}/jacoco-semana6</outputDirectory>
+                            <includes>
+                                <include>com/petsalud/backendpetsalud/controller/CitaController.class</include>
+                                <include>com/petsalud/backendpetsalud/controller/ExpedienteMedicoController.class</include>
+                                <include>com/petsalud/backendpetsalud/controller/MascotaController.class</include>
+                                <include>com/petsalud/backendpetsalud/controller/VentaController.class</include>
+                                <include>com/petsalud/backendpetsalud/service/CitaServiceImpl.class</include>
+                                <include>com/petsalud/backendpetsalud/service/ExpedienteMedicoServiceImpl.class</include>
+                                <include>com/petsalud/backendpetsalud/service/MascotaServiceImpl.class</include>
+                                <include>com/petsalud/backendpetsalud/service/VentaServiceImpl.class</include>
+                            </includes>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
 		</plugins>
