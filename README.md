@@ -1,4 +1,4 @@
-# Backend Clínica PetSalud – Seguridad y pruebas unitarias
+# Backend Clínica PetSalud – Semana 6 (Seguridad y pruebas unitarias)
 
 Backend de la Clínica Veterinaria **PetSalud** desarrollado para la asignatura **Desarrollo Backend II (PBY2202)** de Duoc UC Online.
 
