@@ -4,7 +4,7 @@ Backend de la Clínica Veterinaria **PetSalud** desarrollado para la asignatura 
 
 El proyecto integra la seguridad de Semana 3 y las pruebas desarrolladas en las semanas 4 y 5. La rama `pruebas-semana6` amplía la validación de citas, expedientes médicos, mascotas y ventas, con pruebas de negocio, validaciones del modelo, autorización por método y seguridad HTTP.
 
-La carpeta local de trabajo se llama `backendpetsaludS6`. El repositorio en GitHub conserva por ahora el nombre `backendpetsaludS4`; su cambio de nombre está pendiente.
+La carpeta local y el repositorio en GitHub se llaman `backendpetsaludS6`. La rama de esta entrega es `pruebas-semana6`.
 
 Controles de seguridad implementados:
 
@@ -56,10 +56,10 @@ Si ya tienes el proyecto en este equipo, abre una terminal y ejecuta:
 cd /Users/lil/Instituto/backendpetsaludS6
 ```
 
-Para una instalación nueva desde GitHub, una vez publicada la rama de Semana 6:
+Para una instalación nueva desde GitHub:
 
 ```bash
-git clone --branch pruebas-semana6 https://github.com/cinthya-duoc/backendpetsaludS4.git backendpetsaludS6
+git clone --branch pruebas-semana6 https://github.com/cinthya-duoc/backendpetsaludS6.git backendpetsaludS6
 cd backendpetsaludS6
 ```
 
