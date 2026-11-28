@@ -30,7 +30,7 @@ class JwtUtilTest {
     private UserDetails usuarioConPassword(String password) {
         return User.withUsername("empleado@example.test")
                 .password(password)
-                .authorities("EMPLEADO")
+                .authorities("VETERINARIO")
                 .build();
     }
 

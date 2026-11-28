@@ -51,7 +51,7 @@ class ExpedienteMedicoServiceImplTest {
         Usuario empleado = new Usuario();
         empleado.setId(4L);
         empleado.setRol(
-                com.petsalud.backendpetsalud.entity.Rol.EMPLEADO
+                com.petsalud.backendpetsalud.entity.Rol.VETERINARIO
         );
 
         ExpedienteMedico registro = new ExpedienteMedico();
@@ -174,7 +174,7 @@ class ExpedienteMedicoServiceImplTest {
         );
 
         assertEquals(
-                "El usuario asignado debe tener rol EMPLEADO",
+                "El usuario asignado debe tener rol VETERINARIO",
                 error.getMessage()
         );
 
@@ -182,7 +182,7 @@ class ExpedienteMedicoServiceImplTest {
     }
 
     @ParameterizedTest(name = "Rechaza profesional asignado con rol {0}")
-    @EnumSource(value = Rol.class, names = {"GERENTE"})
+    @EnumSource(value = Rol.class, names = {"ADMIN"})
     @NullSource
     void rechazaElRegistroConRolGerenteONulo(Rol rol) {
         Mascota mascota = new Mascota();
@@ -209,7 +209,7 @@ class ExpedienteMedicoServiceImplTest {
         );
 
         assertEquals(
-                "El usuario asignado debe tener rol EMPLEADO",
+                "El usuario asignado debe tener rol VETERINARIO",
                 error.getMessage()
         );
 

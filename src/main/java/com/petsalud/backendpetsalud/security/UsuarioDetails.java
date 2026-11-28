@@ -21,7 +21,7 @@ public class UsuarioDetails implements UserDetails {
     }
 
     /**
-     * Entrega el rol del usuario (CLIENTE, EMPLEADO o GERENTE) como permiso.
+     * Entrega el rol del usuario (CLIENTE, VETERINARIO o ADMIN) como permiso.
      * Es lo que comparan hasAuthority() en SecurityConfig y @PreAuthorize en los controllers.
      */
     @Override

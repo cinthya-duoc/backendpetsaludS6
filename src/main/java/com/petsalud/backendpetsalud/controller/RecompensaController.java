@@ -23,7 +23,7 @@ public class RecompensaController {
         return ResponseEntity.ok(nuevaRecompensa);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esDuenoDeRecompensa(#id, authentication)")
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esDuenoDeRecompensa(#id, authentication)")
     @GetMapping("/{id}")                                // obtenerRecompensaPorId
     public ResponseEntity<Recompensa> obtenerRecompensaPorId(@PathVariable Long id) {
         return recompensaService.obtenerRecompensaPorId(id)
@@ -31,7 +31,7 @@ public class RecompensaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esUsuario(#usuarioId, authentication)")
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esUsuario(#usuarioId, authentication)")
     @GetMapping("/usuario/{usuarioId}")                 // listarRecompensasPorUsuario
     public ResponseEntity<List<Recompensa>> listarRecompensasPorUsuario(@PathVariable Long usuarioId) {
         List<Recompensa> recompensas = recompensaService.listarRecompensasPorUsuario(usuarioId);

@@ -109,7 +109,7 @@ class ExpedienteMedicoHttpTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoPuedeConsultarUnExpedientePorHttp() throws Exception {
         ExpedienteMedico registro = new ExpedienteMedico();
         registro.setId(10L);
@@ -175,7 +175,7 @@ class ExpedienteMedicoHttpTest {
         var empleado = org.springframework.security.core.userdetails.User
                 .withUsername("empleado@example.test")
                 .password("hash-de-prueba")
-                .authorities("EMPLEADO")
+                .authorities("VETERINARIO")
                 .build();
 
         ExpedienteMedico registro = new ExpedienteMedico();
@@ -210,7 +210,7 @@ class ExpedienteMedicoHttpTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void registroSinDiagnosticoRecibeBadRequest() throws Exception {
         // El cuerpo omite un campo obligatorio.
         String cuerpo = """
@@ -232,7 +232,7 @@ class ExpedienteMedicoHttpTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void registroCompletoLlegaAlServicioYRecibeOk() throws Exception {
         String cuerpo = """
             {
@@ -294,7 +294,7 @@ class ExpedienteMedicoHttpTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoNoPuedeListarTodasLasVentasPorHttp() throws Exception {
         mockMvc.perform(get("/api/ventas"))
                 .andExpect(status().isForbidden())
@@ -304,7 +304,7 @@ class ExpedienteMedicoHttpTest {
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeListarTodasLasVentasPorHttp() throws Exception {
         when(ventaService.listarTodasLasVentas())
                 .thenReturn(java.util.List.of());

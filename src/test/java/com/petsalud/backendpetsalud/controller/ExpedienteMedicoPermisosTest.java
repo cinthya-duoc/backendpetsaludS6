@@ -53,13 +53,13 @@ class ExpedienteMedicoPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoPuedeCrearUnExpediente() {
         comprobarCreacionPermitida();
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeCrearUnExpediente() {
         comprobarCreacionPermitida();
     }
@@ -100,7 +100,7 @@ class ExpedienteMedicoPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoNoPuedeEliminarUnExpediente() {
         assertThrows(
                 AccessDeniedException.class,
@@ -111,7 +111,7 @@ class ExpedienteMedicoPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeEliminarUnExpediente() {
         var respuesta = controlador.eliminarRegistro(10L);
 
@@ -175,13 +175,13 @@ class ExpedienteMedicoPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoPuedeConsultarUnExpedientePorId() {
         comprobarConsultaPermitida();
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeConsultarUnExpedientePorId() {
         comprobarConsultaPermitida();
     }
@@ -202,7 +202,7 @@ class ExpedienteMedicoPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoRecibeNotFoundCuandoElExpedienteNoExiste() {
         when(expedienteMedicoService.obtenerRegistroPorId(99L))
                 .thenReturn(Optional.empty());
@@ -216,7 +216,7 @@ class ExpedienteMedicoPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerenteRecibeNotFoundCuandoElExpedienteNoExiste() {
         when(expedienteMedicoService.obtenerRegistroPorId(99L))
                 .thenReturn(Optional.empty());

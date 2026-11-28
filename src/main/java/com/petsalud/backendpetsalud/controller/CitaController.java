@@ -22,7 +22,7 @@ public class CitaController {
     @Autowired
     private CitaService citaService;
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeMascota(#mascotaId, authentication)") // agendarCita: solo para mis mascotas
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeMascota(#mascotaId, authentication)") // agendarCita: solo para mis mascotas
     @PostMapping
     public ResponseEntity<Cita> agendarCita(
             @RequestParam Long mascotaId,
@@ -37,7 +37,7 @@ public class CitaController {
         return ResponseEntity.ok(nuevaCita);
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeCita(#id, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeCita(#id, authentication)")
     @GetMapping("/{id}")                                // obtenerCitaPorId
     public ResponseEntity<Cita> obtenerCitaPorId(@PathVariable Long id) {
         return citaService.obtenerCitaPorId(id)
@@ -45,7 +45,7 @@ public class CitaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE')")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN')")
     @PutMapping("/{id}/estado")
     public ResponseEntity<Cita> actualizarEstadoCita(
             @PathVariable Long id,
@@ -56,14 +56,14 @@ public class CitaController {
         return ResponseEntity.ok(citaActualizada);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> cancelarCita(@PathVariable Long id) {
         citaService.cancelarCita(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeMascota(#mascotaId, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeMascota(#mascotaId, authentication)")
     @GetMapping("/mascota/{mascotaId}")                 // listarCitasPorMascota
     public ResponseEntity<List<Cita>> listarCitasPorMascota(@PathVariable Long mascotaId) {
         List<Cita> citas = citaService.listarCitasPorMascota(mascotaId);

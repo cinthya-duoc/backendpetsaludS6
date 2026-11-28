@@ -73,7 +73,7 @@ class VentaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoPuedeRegistrarUnaVentaParaOtroUsuario() {
         controlador.realizarVenta(4L, List.of(1L));
 
@@ -81,7 +81,7 @@ class VentaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeRegistrarUnaVentaParaOtroUsuario() {
         controlador.realizarVenta(4L, List.of(1L));
 
@@ -130,7 +130,7 @@ class VentaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoRecibeNotFoundCuandoLaVentaNoExiste() {
         when(ventaService.obtenerVentaPorId(99L))
                 .thenReturn(Optional.empty());

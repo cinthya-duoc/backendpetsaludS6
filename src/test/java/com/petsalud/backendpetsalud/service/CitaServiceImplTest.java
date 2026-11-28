@@ -85,7 +85,7 @@ class CitaServiceImplTest {
         assertEquals("Control general", guardada.getMotivo());
         assertEquals(2L, guardada.getMascota().getId());
         assertEquals(4L, guardada.getVeterinario().getId());
-        assertEquals(Rol.EMPLEADO, guardada.getVeterinario().getRol());
+        assertEquals(Rol.VETERINARIO, guardada.getVeterinario().getRol());
         assertEquals(3L, guardada.getMascota().getPropietario().getId());
     }
 
@@ -246,7 +246,7 @@ class CitaServiceImplTest {
         );
 
         assertEquals(
-                "El usuario asignado debe tener rol EMPLEADO",
+                "El usuario asignado debe tener rol VETERINARIO",
                 error.getMessage()
         );
         verify(citaRepository, never()).save(any(Cita.class));
@@ -409,7 +409,7 @@ class CitaServiceImplTest {
                 .id(4L)
                 .nombre("Pedro")
                 .email("empleado@example.test")
-                .rol(Rol.EMPLEADO)
+                .rol(Rol.VETERINARIO)
                 .build();
     }
 
@@ -523,6 +523,38 @@ class CitaServiceImplTest {
         // El método actual elimina el registro; no cambia su estado a Cancelada.
         verify(citaRepository).deleteById(10L);
         verifyNoInteractions(mascotaRepository, usuarioRepository);
+    }
+
+    @ParameterizedTest(name = "Rechaza fecha de cita inválida: {0}")
+    @org.junit.jupiter.params.provider.MethodSource("fechasInvalidas")
+    void rechazaFechaNulaOPasadaAntesDeConsultarRepositorios(
+            LocalDateTime fecha) {
+
+        IllegalArgumentException error = assertThrows(
+                IllegalArgumentException.class,
+                () -> citaService.agendarCita(
+                        2L, 4L, fecha, "Control general"
+                )
+        );
+
+        assertEquals(
+                "La fecha de la cita es obligatoria y no puede estar en el pasado",
+                error.getMessage()
+        );
+
+        // Una fecha inválida debe rechazarse antes de consultar o modificar datos.
+        verifyNoInteractions(
+                mascotaRepository,
+                usuarioRepository,
+                citaRepository
+        );
+    }
+
+    static java.util.stream.Stream<LocalDateTime> fechasInvalidas() {
+        return java.util.stream.Stream.of(
+                (LocalDateTime) null,
+                LocalDateTime.now().minusDays(1)
+        );
     }
 
 }

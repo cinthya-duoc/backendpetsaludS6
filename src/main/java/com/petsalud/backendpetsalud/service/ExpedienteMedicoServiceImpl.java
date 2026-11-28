@@ -36,9 +36,9 @@ public class ExpedienteMedicoServiceImpl implements ExpedienteMedicoService {
 
         // Solo el personal clínico puede quedar asignado al registro médico.
         // También rechaza cuentas sin rol.
-        if (veterinario.getRol() != Rol.EMPLEADO) {
+        if (veterinario.getRol() != Rol.VETERINARIO) {
             throw new IllegalArgumentException(
-                    "El usuario asignado debe tener rol EMPLEADO"
+                    "El usuario asignado debe tener rol VETERINARIO"
             );
         }
 

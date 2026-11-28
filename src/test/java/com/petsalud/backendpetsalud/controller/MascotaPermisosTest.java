@@ -95,7 +95,7 @@ class MascotaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoNoPuedeEliminarUnaMascota() {
         assertThrows(
                 AccessDeniedException.class,
@@ -106,7 +106,7 @@ class MascotaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "GERENTE")
+    @WithMockUser(authorities = "ADMIN")
     void gerentePuedeEliminarUnaMascota() {
         var respuesta = controlador.eliminarMascota(2L);
 
@@ -156,7 +156,7 @@ class MascotaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoPuedeConsultarUnaMascotaExistente() {
         Mascota mascota = mascotaValida();
         mascota.setId(2L);
@@ -172,7 +172,7 @@ class MascotaPermisosTest {
     }
 
     @Test
-    @WithMockUser(authorities = "EMPLEADO")
+    @WithMockUser(authorities = "VETERINARIO")
     void empleadoRecibeNotFoundParaUnaMascotaInexistente() {
         when(mascotaService.obtenerMascotaPorId(99L))
                 .thenReturn(Optional.empty());

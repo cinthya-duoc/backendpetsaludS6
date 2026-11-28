@@ -18,14 +18,14 @@ public class MascotaController {
     @Autowired
     private MascotaService mascotaService;
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esUsuario(#propietarioId, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esUsuario(#propietarioId, authentication)")
     @PostMapping("/propietario/{propietarioId}")        // registrarMascota: un cliente solo registra mascotas a su nombre
     public ResponseEntity<Mascota> registrarMascota(@PathVariable Long propietarioId, @Valid @RequestBody Mascota mascota) {
         Mascota nuevaMascota = mascotaService.registrarMascota(mascota, propietarioId);
         return ResponseEntity.ok(nuevaMascota);
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeMascota(#id, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeMascota(#id, authentication)")
     @GetMapping("/{id}")                                // obtenerMascotaPorId
     public ResponseEntity<Mascota> obtenerMascotaPorId(@PathVariable Long id) {
         return mascotaService.obtenerMascotaPorId(id)
@@ -33,21 +33,21 @@ public class MascotaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esDuenoDeMascota(#id, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esDuenoDeMascota(#id, authentication)")
     @PutMapping("/{id}")                                // actualizarMascota
     public ResponseEntity<Mascota> actualizarMascota(@PathVariable Long id, @Valid @RequestBody Mascota mascota) {
         Mascota mascotaActualizada = mascotaService.actualizarMascota(id, mascota);
         return ResponseEntity.ok(mascotaActualizada);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE')")
+    @PreAuthorize("hasAuthority('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> eliminarMascota(@PathVariable Long id) {
         mascotaService.eliminarMascota(id);
         return ResponseEntity.noContent().build();
     }
 
-    @PreAuthorize("hasAnyAuthority('EMPLEADO','GERENTE') or @propiedad.esUsuario(#propietarioId, authentication)")
+    @PreAuthorize("hasAnyAuthority('VETERINARIO','ADMIN') or @propiedad.esUsuario(#propietarioId, authentication)")
     @GetMapping("/propietario/{propietarioId}")         // listarMascotasPorPropietario
     public ResponseEntity<List<Mascota>> listarMascotasPorPropietario(@PathVariable Long propietarioId) {
         List<Mascota> mascotas = mascotaService.listarMascotasPorPropietario(propietarioId);

@@ -23,7 +23,7 @@ public class NotificacionController {
         return ResponseEntity.ok(nuevaNotificacion);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esDuenoDeNotificacion(#id, authentication)")
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esDuenoDeNotificacion(#id, authentication)")
     @GetMapping("/{id}")                                // obtenerNotificacionPorId
     public ResponseEntity<Notificacion> obtenerNotificacionPorId(@PathVariable Long id) {
         return notificacionService.obtenerNotificacionPorId(id)
@@ -31,21 +31,21 @@ public class NotificacionController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esUsuario(#usuarioId, authentication)")
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esUsuario(#usuarioId, authentication)")
     @GetMapping("/usuario/{usuarioId}")                 // listarNotificacionesPorUsuario
     public ResponseEntity<List<Notificacion>> listarNotificacionesPorUsuario(@PathVariable Long usuarioId) {
         List<Notificacion> notificaciones = notificacionService.listarNotificacionesPorUsuario(usuarioId);
         return ResponseEntity.ok(notificaciones);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esUsuario(#usuarioId, authentication)")
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esUsuario(#usuarioId, authentication)")
     @GetMapping("/usuario/{usuarioId}/no-leidas")       // listarNotificacionesNoLeidas
     public ResponseEntity<List<Notificacion>> listarNotificacionesNoLeidas(@PathVariable Long usuarioId) {
         List<Notificacion> notificaciones = notificacionService.listarNotificacionesNoLeidas(usuarioId);
         return ResponseEntity.ok(notificaciones);
     }
 
-    @PreAuthorize("hasAuthority('GERENTE') or @propiedad.esDuenoDeNotificacion(#id, authentication)")
+    @PreAuthorize("hasAuthority('ADMIN') or @propiedad.esDuenoDeNotificacion(#id, authentication)")
     @PutMapping("/{id}/leida")                          // marcarComoLeida
     public ResponseEntity<Void> marcarComoLeida(@PathVariable Long id) {
         notificacionService.marcarComoLeida(id);

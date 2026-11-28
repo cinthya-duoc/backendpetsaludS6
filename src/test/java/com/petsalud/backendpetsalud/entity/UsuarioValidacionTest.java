@@ -83,7 +83,7 @@ class UsuarioValidacionTest {
     @ParameterizedTest(name = "Acepta el rol definido {0}")
     @EnumSource(Rol.class)
     void aceptaLosRolesDefinidosEnElProyecto(Rol rol) {
-        // Evaluar CLIENTE, EMPLEADO y GERENTE por separado.
+        // Evaluar CLIENTE, VETERINARIO y ADMIN por separado.
         Usuario usuario = usuarioValido();
         usuario.setRol(rol);
 
